@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>RekiSe Mock Dashboard</title>
+  <style>
+    body{font-family: Arial, sans-serif;}
+    .vessel-card{border:1px solid #ddd;padding:12px;margin:8px;width:280px}
+    .offline{color: #c00}
+    #vessel-details-modal{display:none;position:fixed;left:50%;top:20%;transform:translateX(-50%);background:#fff;padding:20px;border:1px solid #333}
+  </style>
+</head>
+<body>
+  <h1>Vessel Dashboard (Mock)</h1>
+  <div id="vessels"></div>
+
+  <div id="vessel-details-modal">
+    <h3 id="mission-name"></h3>
+    <div id="subsystems"></div>
+    <button id="return-base">Return to Base</button>
+    <button id="close-modal">Close</button>
+  </div>
+
+  <script>
+    async function fetchVessels(){
+      try {
+        const res = await fetch('http://localhost:8089/api/vessels');
+        if (!res.ok) {
+          console.error('Fetch failed:', res.status, res.statusText);
+          return;
+        }
+        const data = await res.json();
+        const container = document.getElementById('vessels');
+        container.innerHTML = '';
+        data.forEach(v => {
+          const div = document.createElement('div');
+          div.className = 'vessel-card';
+          div.innerHTML = `<h3>${v.name}</h3>
+            <div>Status: <span class='status'>${v.status}</span></div>
+            <div>Battery: <span class='battery'>${v.battery ?? '-'}</span></div>
+            <div>Location: <span class='location'>${v.location ?? '-'}</span></div>
+            <button class='details' data-name='${v.name}'>Details</button>`;
+          if(v.status === 'offline') div.querySelector('.status').classList.add('offline');
+          container.appendChild(div);
+        });
+
+        document.querySelectorAll('.details').forEach(btn=>btn.addEventListener('click', openDetails));
+      } catch(err) {
+        console.error('Error fetching vessels:', err);
+        document.getElementById('vessels').innerHTML = '<p style="color:red">Failed to load vessels. Check console.</p>';
+      }
+    }
+
+    async function openDetails(e){
+      try {
+        const name = e.target.dataset.name;
+        const res = await fetch('http://localhost:8089/api/vessels/' + encodeURIComponent(name) + '/details');
+        if (!res.ok) {
+          console.error('Fetch details failed:', res.status);
+          return;
+        }
+        const data = await res.json();
+        document.getElementById('mission-name').innerText = data.mission;
+        document.getElementById('subsystems').innerHTML = data.subsystems.map(s => `<div class='subsystem'><b>${s.name}</b>: ${s.status}</div>`).join('');
+        document.getElementById('vessel-details-modal').style.display = 'block';
+
+        document.getElementById('return-base').onclick = async () => {
+          await fetch('http://localhost:8089/api/vessels/' + encodeURIComponent(name) + '/returnToBase', { method:'POST' });
+          alert('Return to base requested');
+        };
+      } catch(err) {
+        console.error('Error opening details:', err);
+        alert('Failed to load vessel details');
+      }
+    }
+
+    document.getElementById('close-modal').addEventListener('click', ()=>{
+      document.getElementById('vessel-details-modal').style.display = 'none';
+    });
+
+    // Initial load
+    fetchVessels();
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+com\rekise\tests\BaseTest.class
+com\rekise\tests\VesselDetailsTest.class
+com\rekise\tests\ReturnToBaseTest.class
+com\rekise\tests\VesselDisplayTest.class
